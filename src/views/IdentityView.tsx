@@ -443,10 +443,10 @@ function FacetSection({ label, items }: { label: string; items: { name: string; 
               key={item.name}
               className="flex items-center justify-between gap-2 cursor-pointer group"
             >
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <input
                   type="checkbox"
-                  className="w-3 h-3 rounded bg-slate-800 border border-slate-600 accent-cyan-500 cursor-pointer"
+                  className="w-3 h-3 rounded bg-slate-800 border border-slate-600 accent-cyan-500 cursor-pointer flex-shrink-0"
                   readOnly
                 />
                 <span className="text-xs text-slate-500 group-hover:text-slate-300 transition-colors truncate">
