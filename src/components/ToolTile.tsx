@@ -1,6 +1,6 @@
-import { Shield, Terminal, Database, Key, Ticket } from 'lucide-react'
+import { Shield, Terminal, Database, Key, Ticket, MessageSquare } from 'lucide-react'
 
-const ICON_MAP = { Shield, Terminal, Database, Key, Ticket }
+const ICON_MAP = { Shield, Terminal, Database, Key, Ticket, MessageSquare }
 
 type IconName = keyof typeof ICON_MAP
 type BadgeColor = 'red' | 'orange' | 'blue' | 'green'

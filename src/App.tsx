@@ -9,6 +9,9 @@ import FindingDetail from './views/FindingDetail'
 import AssetDetail from './views/AssetDetail'
 import RiskRegister from './views/RiskRegister'
 import ShiftSummary from './views/ShiftSummary'
+import SiemView from './views/SiemView'
+import CmdbView from './views/CmdbView'
+import IdentityView from './views/IdentityView'
 
 export default function App() {
   const [viewState, setViewState] = useState<ViewState>({ view: 'home' })
@@ -36,6 +39,12 @@ export default function App() {
         return <RiskRegister navigate={navigate} />
       case 'shift-summary':
         return <ShiftSummary navigate={navigate} />
+      case 'siem':
+        return <SiemView navigate={navigate} />
+      case 'cmdb':
+        return <CmdbView navigate={navigate} />
+      case 'identity':
+        return <IdentityView navigate={navigate} />
       default:
         return <WorkspaceHome navigate={navigate} />
     }
@@ -43,9 +52,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
-      <Header task={TASK} />
-      {/* pt matches header height: 56px row 1 + 36px row 2 = 92px */}
-      <main className="pt-[92px] min-h-screen">{renderView()}</main>
+      <Header task={TASK} onFileRegister={() => navigate({ view: 'risk-register' })} />
+      {/* pt matches header height: 56px (single row) */}
+      <main className="pt-14 min-h-screen">{renderView()}</main>
       <CopilotFab open={copilotOpen} onToggle={() => setCopilotOpen((o) => !o)} />
     </div>
   )

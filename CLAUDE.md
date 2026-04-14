@@ -55,6 +55,9 @@ src/
     AssetDetail.tsx        # Screen 4: CMDB record with highlighted change history
     RiskRegister.tsx       # Screen 5: 7 accordion entries, marketing-microsite pre-filled
     ShiftSummary.tsx       # Screen 6: Score, Quantum Leap callout, skill bars, next shift
+    SiemView.tsx           # Screen 7: SIEM log search — query bar, alert banner, event histogram, event table
+    CmdbView.tsx           # Screen 8: CMDB asset inventory — facet sidebar, searchable table (22 assets), navigable Log4Shell rows → AssetDetail
+    IdentityView.tsx       # Screen 9: Identity Console — facet sidebar, searchable identity table (human users, service accounts, IAM roles, service principals), stale identity banner
 ```
 
 ---
@@ -71,11 +74,20 @@ type ViewState =
   | { view: 'asset-detail'; assetId: string; fromFindingId: string | null }
   | { view: 'risk-register' }
   | { view: 'shift-summary' }
+  | { view: 'siem' }
+  | { view: 'cmdb' }
+  | { view: 'identity' }
 ```
 
 `navigate(vs: ViewState)` is passed as a prop to every view. `fromFindingId` on `asset-detail` enables the context-aware "Back to Finding" button.
 
 Full demo flow: Home → VulnDashboard → FindingDetail → AssetDetail → back → RiskRegister → ShiftSummary.
+
+The SIEM tile on WorkspaceHome navigates to `{ view: 'siem' }`. From SiemView, "View finding →" deep-links to `{ view: 'finding-detail', findingId: 'finding-core-banking' }`.
+
+The CMDB tile navigates to `{ view: 'cmdb' }`. Navigable rows (the 7 Log4Shell assets) navigate to `{ view: 'asset-detail', assetId, fromFindingId: null }`.
+
+The Identity tile navigates to `{ view: 'identity' }`. Rows are display-only (no drill-down).
 
 ---
 
@@ -94,6 +106,7 @@ Everything lives here. Key exports:
 | `PRIYA_DM` | 2 DMs from Priya Menon (senior analyst mentor) |
 | `COPILOT_MESSAGES` | 4-message canned AI copilot conversation (JNDI explainer + marketing-microsite reasoning) |
 | `SKILL_MAP` | Before/after skill scores for shift summary |
+| `SIEM_LOGS` | Array of `SiemEvent` records for SiemView — 12 alert events (LOG4J-JNDI-001) + background noise traffic |
 | `TOOL_TILES` | 5 tool tile definitions for the home screen |
 | `getAsset(id)` | Helper: find asset by id |
 | `getFinding(id)` | Helper: find finding by id |
@@ -161,24 +174,36 @@ The 4-message canned conversation in `COPILOT_MESSAGES` deliberately does NOT gi
 
 ## Build status
 
-All 3 passes complete:
+All passes complete:
 - **Pass 1** — Scaffold, Header, CopilotFab, shared components, WorkspaceHome ✅
 - **Pass 2** — VulnDashboard, FindingDetail, AssetDetail ✅
 - **Pass 3** — RiskRegister, ShiftSummary ✅
+- **Pass 4** — SiemView (SIEM log search screen) ✅
+- **Pass 5** — CmdbView (asset inventory), IdentityView (identity console) ✅
 
-Git log:
-```
-pass 3: risk register + shift summary
-pass 2: investigation flow
-pass 1: scaffold + home
-chore: add .gitignore, untrack node_modules
-```
+### SiemView details
+- Left sidebar: Saved Searches (7 entries incl. 3 cloud-audit searches: Suspicious IAM Activity, Cross-Account Role Assumptions, S3 Bucket Policy Changes) + Detection Rules panel
+- Main area: Splunk-style query bar (`index=prod source="core-banking-txn-svc" earliest=-24h | search "${jndi"`) · alert banner for LOG4J-JNDI-001 · 24-bar hourly event histogram (baseline ~8–38 events/hr in `slate-600`; attack window 23:00–04:00 spikes to 289–445 in `red-500`) · event table with columns TIMESTAMP / RULE / SOURCE IP / METHOD / ENDPOINT / PAYLOAD / ACTION
+- "View finding →" button deep-links to `finding-core-banking`
+- All histogram + event data is hardcoded in `data.ts` as `SIEM_LOGS`
+
+### CmdbView details
+- Left sidebar: facet filters (Environment, Asset Type, Business Criticality, Cloud Provider, Compliance Scope) with realistic counts
+- Main area: searchable asset table with 22 rows (7 navigable Log4Shell assets + 15 depth assets) · columns: finding dot / Asset Name / Type / Environment / Criticality / Owner / Exposure / Last Updated
+- Clicking a navigable row (any of the 7 Log4Shell assets) navigates to AssetDetail; non-navigable rows are display-only
+- Live search filters by name, type, and owner
+
+### IdentityView details
+- Left sidebar: facet filters (Identity Type, Directory, Privilege Level, Status, MFA Status) with realistic counts
+- Main area: stale identity alert banner · searchable identity table (19 rows across human users, service accounts, IAM roles, service principals) · columns: Identity / Type / Directory / Privilege / Last Active / MFA / Status
+- Stale identities (inactive >90d) are highlighted with an orange left border; `Stale Nd` status pill
+- Live search filters by identity, type, directory, and privilege
+- Rows are display-only (no drill-down)
 
 ---
 
 ## Possible follow-up work
 
-- **Stub screens for SIEM and Identity Console** — currently the SIEM tile on WorkspaceHome navigates nowhere; could add a basic log-search screen with pre-loaded SIEM entries showing the 12 exploitation attempts on core-banking
 - **Keyboard navigation** on the findings table (arrow keys to move between rows)
 - **Print/export view** for the risk register
 - **Responsive layout** — currently optimized for ~1400px+ desktop (SOC workstation)

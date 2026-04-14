@@ -95,6 +95,21 @@ export interface Task {
   totalAssets: number
 }
 
+export type SiemSeverity = 'critical' | 'high' | 'info'
+
+export interface SiemEvent {
+  id: string
+  timestamp: string
+  sourceIp: string
+  sourceLabel?: string
+  method: string
+  uri: string
+  payload: string
+  severity: SiemSeverity
+  ruleMatched: string | null
+  action: 'ALERT' | 'PASS'
+}
+
 export type ViewState =
   | { view: 'home' }
   | { view: 'vuln-dashboard' }
@@ -102,3 +117,6 @@ export type ViewState =
   | { view: 'asset-detail'; assetId: string; fromFindingId: string | null }
   | { view: 'risk-register' }
   | { view: 'shift-summary' }
+  | { view: 'siem' }
+  | { view: 'cmdb' }
+  | { view: 'identity' }

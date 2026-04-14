@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ChevronRight,
   ExternalLink,
   AlertTriangle,
   CheckCircle,
@@ -46,21 +47,23 @@ export default function FindingDetail({ findingId, navigate }: Props) {
   const isLog4j = finding.cveId === 'CVE-2021-44228'
 
   return (
-    <div className="max-w-[1300px] mx-auto px-6 py-5 pb-10">
-      {/* Breadcrumb + back */}
-      <div className="flex items-center gap-2 mb-5 text-sm">
+    <div className="flex flex-col h-[calc(100vh-56px)]">
+      {/* Nav bar */}
+      <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2 border-b border-slate-800/60 bg-slate-900/20">
         <button
           onClick={() => navigate({ view: 'vuln-dashboard' })}
-          className="flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300 transition-colors"
+          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors"
         >
-          <ArrowLeft size={14} />
+          <ArrowLeft size={12} />
           Vulnerability Dashboard
         </button>
-        <span className="text-slate-700">/</span>
+        <ChevronRight size={11} className="text-slate-700" />
         <span className="font-mono text-xs text-slate-500">{finding.cveId}</span>
-        <span className="text-slate-700">/</span>
+        <ChevronRight size={11} className="text-slate-700" />
         <span className="font-mono text-xs text-slate-500">{finding.assetId}</span>
       </div>
+      <div className="flex-1 overflow-y-auto">
+    <div className="max-w-[1300px] mx-auto px-6 py-5 pb-10">
 
       {/* ── Finding header ──────────────────────────────────────────────── */}
       <div className="mb-5 pb-5 border-b border-slate-800">
@@ -210,6 +213,19 @@ export default function FindingDetail({ findingId, navigate }: Props) {
                     ))}
                   </div>
                 </div>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-red-500/20 flex items-center justify-between">
+                <span className="text-xs text-slate-500">
+                  Full event log available in SIEM · rule{' '}
+                  <span className="font-mono text-red-400">LOG4J-JNDI-001</span>
+                </span>
+                <button
+                  onClick={() => navigate({ view: 'siem' })}
+                  className="text-xs text-cyan-400 hover:text-cyan-300 transition-colors font-medium"
+                >
+                  View in SIEM →
+                </button>
               </div>
             </div>
           </div>
@@ -434,6 +450,8 @@ export default function FindingDetail({ findingId, navigate }: Props) {
             </div>
           )}
         </div>
+      </div>
+    </div>
       </div>
     </div>
   )

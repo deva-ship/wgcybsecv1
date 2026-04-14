@@ -349,24 +349,26 @@ export default function RiskRegister({ navigate }: Props) {
     'finding-legacy-reporting',
     'finding-dev-sandbox',
   ]
-  const orderedFindings = ORDER.map((id) => LOG4J_FINDINGS.find((f) => f.id === id)!).filter(
-    Boolean,
+  const orderedFindings = ORDER.map((id) => LOG4J_FINDINGS.find((f) => f.id === id)).filter(
+    (f): f is NonNullable<typeof f> => f !== undefined,
   )
 
   return (
-    <div className="max-w-[1100px] mx-auto px-6 py-5 pb-12">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 mb-5 text-sm">
+    <div className="flex flex-col h-[calc(100vh-56px)]">
+      {/* Nav bar */}
+      <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2 border-b border-slate-800/60 bg-slate-900/20">
         <button
-          onClick={() => navigate({ view: 'vuln-dashboard' })}
-          className="flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300 transition-colors"
+          onClick={() => navigate({ view: 'home' })}
+          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors"
         >
-          <ArrowLeft size={14} />
-          Vulnerability Dashboard
+          <ArrowLeft size={12} />
+          Home
         </button>
-        <span className="text-slate-700">/</span>
-        <span className="text-slate-400">Risk Register</span>
+        <ChevronRight size={11} className="text-slate-700" />
+        <span className="text-xs text-slate-500">Risk Register</span>
       </div>
+      <div className="flex-1 overflow-y-auto">
+    <div className="max-w-[1100px] mx-auto px-6 py-5 pb-12">
 
       {/* Header */}
       <div className="mb-6 pb-5 border-b border-slate-800">
@@ -453,6 +455,8 @@ export default function RiskRegister({ navigate }: Props) {
         <p className="text-xs text-slate-600">
           Priya Menon will review · Shift SEC-5012 will be marked complete
         </p>
+      </div>
+    </div>
       </div>
     </div>
   )

@@ -7,7 +7,7 @@ import {
   AlertTriangle,
   CheckCircle,
   XCircle,
-  Shield,
+  ArrowLeft,
 } from 'lucide-react'
 import type { ViewState } from '../types'
 import { FINDINGS, LOG4J_FINDINGS } from '../data'
@@ -70,8 +70,22 @@ export default function VulnDashboard({ navigate }: Props) {
   }
 
   return (
-    <div className="flex h-[calc(100vh-92px)]">
-      {/* ── Filter sidebar ─────────────────────────────────────────────── */}
+    <div className="flex flex-col h-[calc(100vh-56px)]">
+      {/* ── Nav bar ────────────────────────────────────────────────────── */}
+      <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2 border-b border-slate-800/60 bg-slate-900/20">
+        <button
+          onClick={() => navigate({ view: 'home' })}
+          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors"
+        >
+          <ArrowLeft size={12} />
+          Home
+        </button>
+        <ChevronRight size={11} className="text-slate-700" />
+        <span className="text-xs text-slate-500">Vulnerability Dashboard</span>
+      </div>
+
+      {/* ── Filter sidebar + table ──────────────────────────────────────── */}
+      <div className="flex flex-1 min-h-0">
       <aside className="w-[210px] flex-shrink-0 border-r border-slate-800 bg-slate-900/50 overflow-y-auto">
         <div className="flex items-center gap-2 px-3 py-2.5 border-b border-slate-800">
           <Filter size={11} className="text-slate-500" />
@@ -162,13 +176,6 @@ export default function VulnDashboard({ navigate }: Props) {
           <button className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-300 transition-colors px-2 py-1 rounded hover:bg-slate-800">
             <Download size={11} />
             Export CSV
-          </button>
-          <button
-            onClick={() => navigate({ view: 'risk-register' })}
-            className="flex items-center gap-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded px-3 py-1.5 text-xs font-medium transition-colors"
-          >
-            <Shield size={11} />
-            File Risk Register
           </button>
         </div>
 
@@ -316,6 +323,7 @@ export default function VulnDashboard({ navigate }: Props) {
             06:14
           </span>
         </div>
+      </div>
       </div>
     </div>
   )

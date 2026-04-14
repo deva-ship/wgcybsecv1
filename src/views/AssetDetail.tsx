@@ -1,4 +1,4 @@
-import { ArrowLeft, Globe, Server, Package, Clock, Shield, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Globe, Server, Package, Clock, Shield, AlertTriangle } from 'lucide-react'
 import type { ViewState, ChangeType } from '../types'
 import { getAsset } from '../data'
 import MonoText from '../components/MonoText'
@@ -65,21 +65,23 @@ export default function AssetDetail({ assetId, fromFindingId, navigate }: Props)
   const tierColor = TIER_COLORS[asset.businessCriticalityTier]
 
   return (
-    <div className="max-w-[1200px] mx-auto px-6 py-5 pb-12">
-      {/* Breadcrumb + back */}
-      <div className="flex items-center gap-2 mb-5 text-sm">
+    <div className="flex flex-col h-[calc(100vh-56px)]">
+      {/* Nav bar */}
+      <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2 border-b border-slate-800/60 bg-slate-900/20">
         <button
           onClick={handleBack}
-          className="flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300 transition-colors"
+          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors"
         >
-          <ArrowLeft size={14} />
+          <ArrowLeft size={12} />
           {fromFindingId ? 'Back to Finding' : 'Vulnerability Dashboard'}
         </button>
-        <span className="text-slate-700">/</span>
+        <ChevronRight size={11} className="text-slate-700" />
         <span className="text-xs text-slate-500">CMDB</span>
-        <span className="text-slate-700">/</span>
-        <span className="font-mono text-xs text-slate-400">{asset.name}</span>
+        <ChevronRight size={11} className="text-slate-700" />
+        <span className="font-mono text-xs text-slate-500">{asset.name}</span>
       </div>
+      <div className="flex-1 overflow-y-auto">
+    <div className="max-w-[1200px] mx-auto px-6 py-5 pb-12">
 
       {/* ── Asset header ────────────────────────────────────────────────── */}
       <div className="mb-6 pb-5 border-b border-slate-800">
@@ -283,28 +285,31 @@ export default function AssetDetail({ assetId, fromFindingId, navigate }: Props)
               </div>
             )}
 
-            <div className="space-y-0">
+            <div>
               {asset.changeHistory.map((entry, i) => {
                 const typeStyle = CHANGE_TYPE_STYLES[entry.type]
+                const isLast = i === asset.changeHistory.length - 1
                 return (
-                  <div
-                    key={i}
-                    className={`relative pl-4 pb-4 ${
-                      i < asset.changeHistory.length - 1
-                        ? 'border-l border-slate-800'
-                        : ''
-                    } ${entry.highlight ? 'border-l-emerald-500/60' : ''}`}
-                  >
-                    {/* Timeline dot */}
-                    <div
-                      className={`absolute left-0 top-0 w-2 h-2 rounded-full -translate-x-1/2 mt-1 ${
-                        entry.highlight ? 'bg-emerald-400' : 'bg-slate-700 border border-slate-600'
-                      }`}
-                    />
+                  <div key={i} className="flex gap-3">
+                    {/* Timeline spine: dot + line */}
+                    <div className="flex flex-col items-center flex-shrink-0 w-2.5">
+                      <div
+                        className={`w-2.5 h-2.5 rounded-full flex-shrink-0 mt-2.5 ${
+                          entry.highlight ? 'bg-emerald-400' : 'bg-slate-700 border border-slate-600'
+                        }`}
+                      />
+                      {!isLast && (
+                        <div
+                          className={`w-px flex-1 mt-1 ${
+                            entry.highlight ? 'bg-emerald-500/50' : 'bg-slate-800'
+                          }`}
+                        />
+                      )}
+                    </div>
 
                     {/* Entry */}
                     <div
-                      className={`rounded-md p-3 ${
+                      className={`flex-1 pb-3 rounded-md p-3 mb-3 ${
                         entry.highlight
                           ? 'bg-emerald-500/8 border border-emerald-500/30'
                           : 'bg-slate-900/40'
@@ -345,17 +350,6 @@ export default function AssetDetail({ assetId, fromFindingId, navigate }: Props)
             </div>
           </div>
 
-          {/* Back to finding button */}
-          {fromFindingId && (
-            <button
-              onClick={handleBack}
-              className="mt-3 w-full flex items-center justify-center gap-2 py-2 border border-slate-700 rounded-lg hover:border-cyan-500/50 hover:text-cyan-400 text-slate-400 text-sm transition-colors"
-            >
-              <ArrowLeft size={13} />
-              Back to Finding
-            </button>
-          )}
-
           {/* Risk note */}
           <div className="mt-3 bg-slate-900 border border-slate-800 rounded-lg p-3">
             <div className="flex items-start gap-2">
@@ -368,6 +362,8 @@ export default function AssetDetail({ assetId, fromFindingId, navigate }: Props)
             </div>
           </div>
         </div>
+      </div>
+    </div>
       </div>
     </div>
   )

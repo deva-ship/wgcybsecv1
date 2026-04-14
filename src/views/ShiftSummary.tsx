@@ -1,4 +1,4 @@
-import { Trophy, TrendingUp, ArrowRight, CheckCircle, Bot, Zap, ChevronRight } from 'lucide-react'
+import { Trophy, TrendingUp, ArrowRight, ArrowLeft, CheckCircle, Bot, Zap, ChevronRight } from 'lucide-react'
 import type { ViewState } from '../types'
 import { SKILL_MAP } from '../data'
 import MonoText from '../components/MonoText'
@@ -145,6 +145,20 @@ export default function ShiftSummary({ navigate }: Props) {
   const scorePct = (TOTAL_SCORE / TOTAL_MAX) * 100
 
   return (
+    <div className="flex flex-col h-[calc(100vh-56px)]">
+      {/* Nav bar */}
+      <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2 border-b border-slate-800/60 bg-slate-900/20">
+        <button
+          onClick={() => navigate({ view: 'home' })}
+          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors"
+        >
+          <ArrowLeft size={12} />
+          Workspace
+        </button>
+        <ChevronRight size={11} className="text-slate-700" />
+        <span className="text-xs text-slate-500">Shift Summary</span>
+      </div>
+      <div className="flex-1 overflow-y-auto">
     <div className="max-w-[1100px] mx-auto px-6 py-6 pb-16">
       {/* ── Score banner ───────────────────────────────────────────────── */}
       <div className="mb-8 bg-slate-900 border border-slate-800 rounded-xl p-6 flex items-center gap-8">
@@ -389,14 +403,9 @@ export default function ShiftSummary({ navigate }: Props) {
             </div>
           </div>
 
-          {/* Back to workspace */}
-          <button
-            onClick={() => navigate({ view: 'home' })}
-            className="w-full text-sm text-slate-500 hover:text-slate-300 py-2 transition-colors"
-          >
-            ← Return to Workspace
-          </button>
         </div>
+      </div>
+    </div>
       </div>
     </div>
   )
