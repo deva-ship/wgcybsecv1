@@ -1,8 +1,19 @@
 export const S = {
+  // Layout scaffolding
+  pageScroll: 'overflow-y-auto h-[calc(100vh-56px)]',
+  pageInner: 'px-6 py-5',
+  navBar:
+    'flex items-center gap-2 px-4 py-2 border-b border-slate-800/60 bg-slate-900/20',
+  toolbar: 'px-5 pt-4 pb-3 border-b border-slate-800 bg-slate-900/30',
+
+  // Cards
   card: 'bg-slate-900 border border-slate-800 rounded-lg',
   cardHover:
     'bg-slate-900 border border-slate-800 rounded-lg hover:border-slate-700 transition-colors cursor-pointer',
   cardPadded: 'bg-slate-900 border border-slate-800 rounded-lg p-4',
+  cardPrimary: 'bg-slate-900 border border-slate-800 rounded-lg px-5 py-4',
+  cardCompact: 'bg-slate-900 border border-slate-800 rounded-lg px-4 py-3',
+
   tableRow:
     'border-b border-slate-800/60 hover:bg-slate-800/40 transition-colors cursor-pointer',
   tableRowAlt:
@@ -34,5 +45,9 @@ export const S = {
     pink: 'bg-pink-500/10 text-pink-400 border border-pink-500/30 rounded px-2 py-0.5 text-xs font-medium',
   },
   sectionTitle: 'text-sm font-semibold text-slate-200 mb-3',
+  fieldLabel:
+    'text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5',
+  pageHeader: 'mb-5 pb-5 border-b border-slate-800',
+  sectionGap: 'mb-5',
   divider: 'border-b border-slate-800',
 } as const

@@ -93,6 +93,7 @@ export interface Task {
   dueTime: string
   assetsReviewed: number
   totalAssets: number
+  progressLabel?: string
 }
 
 export type SiemSeverity = 'critical' | 'high' | 'info'
@@ -110,6 +111,12 @@ export interface SiemEvent {
   action: 'ALERT' | 'PASS'
 }
 
+export type InvestigationStep =
+  | 'slack'
+  | 'sofia-session'
+  | 'mail-forwarding'
+  | 'bulk-export'
+
 export type ViewState =
   | { view: 'home' }
   | { view: 'vuln-dashboard' }
@@ -120,3 +127,6 @@ export type ViewState =
   | { view: 'siem' }
   | { view: 'cmdb' }
   | { view: 'identity' }
+  | { view: 'user-detail'; userId: string }
+  | { view: 'incident-report' }
+  | { view: 'kanban' }

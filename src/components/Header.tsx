@@ -4,9 +4,10 @@ import type { Task } from '../types'
 interface Props {
   task: Task
   onFileRegister?: () => void
+  fileRegisterLabel?: string
 }
 
-export default function Header({ task, onFileRegister }: Props) {
+export default function Header({ task, onFileRegister, fileRegisterLabel = 'File Risk Register' }: Props) {
   const progress = task.assetsReviewed / task.totalAssets
 
   return (
@@ -44,7 +45,7 @@ export default function Header({ task, onFileRegister }: Props) {
             <span className="text-slate-200 font-medium">{task.assetsReviewed}</span>
             <span className="text-slate-600"> / </span>
             <span className="text-slate-200 font-medium">{task.totalAssets}</span>
-            <span className="text-slate-500"> Assets</span>
+            <span className="text-slate-500"> {task.progressLabel ?? 'Assets'}</span>
           </span>
         </div>
 
@@ -56,7 +57,7 @@ export default function Header({ task, onFileRegister }: Props) {
           className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-cyan-400 border border-cyan-500/40 hover:border-cyan-400 hover:bg-cyan-500/8 rounded transition-colors flex-shrink-0"
         >
           <ClipboardList size={11} />
-          File Risk Register
+          {fileRegisterLabel}
         </button>
 
         <div className="w-px h-4 bg-slate-700 flex-shrink-0" />

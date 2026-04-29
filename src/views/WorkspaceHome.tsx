@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Hash, MessageSquare, Bot, AlertTriangle, Bell, ArrowLeft, ChevronRight } from 'lucide-react'
-import type { ViewState, ChatMessage } from '../types'
-import { SOC_ALERTS_CHANNEL, PRIYA_DM, TOOL_TILES } from '../data'
+import { Hash, MessageSquare, Bot, AlertTriangle, Bell, ArrowLeft, ChevronRight, Info, Sparkles } from 'lucide-react'
+import type { InvestigationStep, ViewState, ChatMessage } from '../types'
+import { activeScenario } from '../scenarios'
 import ToolTile from '../components/ToolTile'
 
 interface Props {
   navigate: (vs: ViewState) => void
+  markStep: (step: InvestigationStep) => void
 }
 
 type Channel = 'soc-alerts' | 'priya-dm'
@@ -23,7 +24,7 @@ function MessageThread({ messages }: { messages: ChatMessage[] }) {
               </div>
             ) : (
               <div className="w-8 h-8 rounded bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center text-xs font-bold text-white">
-                PM
+                {initialsOf(msg.sender)}
               </div>
             )}
           </div>
@@ -50,19 +51,31 @@ function MessageThread({ messages }: { messages: ChatMessage[] }) {
   )
 }
 
-export default function WorkspaceHome({ navigate }: Props) {
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
+export default function WorkspaceHome({ navigate, markStep }: Props) {
   const [activeChannel, setActiveChannel] = useState<Channel>('soc-alerts')
   const [slackOpen, setSlackOpen] = useState(false)
+  const [hoveredStep, setHoveredStep] = useState<number | null>(null)
+
+  const scenario = activeScenario()
+  const { home, slack } = scenario
+
+  const dmSender = slack.priyaDm[0]?.sender ?? 'Priya Menon'
 
   const handleToolClick = (tileId: string) => {
     if (tileId === 'vuln-dashboard') navigate({ view: 'vuln-dashboard' })
     else if (tileId === 'siem') navigate({ view: 'siem' })
     else if (tileId === 'cmdb') navigate({ view: 'cmdb' })
     else if (tileId === 'identity') navigate({ view: 'identity' })
-    else if (tileId === 'tickets') window.open('https://www.notion.so/34236dff84f1809b9178da4980054a3a?v=34236dff84f1802b9ebb000cbe58f058', '_blank')
+    else if (tileId === 'tickets') navigate({ view: 'kanban' })
   }
 
-  const slackMessageCount = SOC_ALERTS_CHANNEL.length + PRIYA_DM.length
+  const slackMessageCount = slack.socAlertsChannel.length + slack.priyaDm.length
 
   // ── Slack view ────────────────────────────────────────────────────────────
   if (slackOpen) {
@@ -109,7 +122,7 @@ export default function WorkspaceHome({ navigate }: Props) {
                 <Hash size={12} className="flex-shrink-0" />
                 <span className="truncate text-xs">soc-alerts</span>
                 <span className="ml-auto flex-shrink-0 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold leading-none">
-                  2
+                  {slack.socAlertsChannel.length}
                 </span>
               </button>
               {['general', 'incidents', 'threat-intel'].map((ch) => (
@@ -137,12 +150,12 @@ export default function WorkspaceHome({ navigate }: Props) {
                 }`}
               >
                 <div className="flex-shrink-0 w-3 h-3 rounded-full bg-gradient-to-br from-purple-500 to-pink-500" />
-                <span className="truncate text-xs">Priya Menon</span>
+                <span className="truncate text-xs">{dmSender}</span>
                 <span className="ml-auto flex-shrink-0 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold leading-none">
-                  2
+                  {slack.priyaDm.length}
                 </span>
               </button>
-              {['Marcus Webb', 'VulnBot'].map((name) => (
+              {['Marcus Webb', 'OktaBot'].map((name) => (
                 <button
                   key={name}
                   className="w-full flex items-center gap-1.5 px-1.5 py-1 rounded text-xs text-slate-500 hover:text-slate-400 hover:bg-slate-800/50 transition-colors"
@@ -175,22 +188,24 @@ export default function WorkspaceHome({ navigate }: Props) {
               ) : (
                 <>
                   <MessageSquare size={14} className="text-slate-400" />
-                  <span className="text-sm font-semibold text-slate-200">Priya Menon</span>
-                  <span className="text-xs text-slate-500 ml-1">Senior Security Analyst</span>
+                  <span className="text-sm font-semibold text-slate-200">{dmSender}</span>
+                  <span className="text-xs text-slate-500 ml-1">
+                    {slack.priyaDm[0]?.senderRole ?? 'Senior Security Analyst'}
+                  </span>
                 </>
               )}
             </div>
 
             {activeChannel === 'soc-alerts' ? (
-              <MessageThread messages={SOC_ALERTS_CHANNEL} />
+              <MessageThread messages={slack.socAlertsChannel} />
             ) : (
-              <MessageThread messages={PRIYA_DM} />
+              <MessageThread messages={slack.priyaDm} />
             )}
 
             <div className="flex-shrink-0 px-3 py-2 border-t border-slate-800">
               <div className="flex items-center gap-2 bg-slate-800/60 border border-slate-700 rounded-lg px-3 py-1.5">
                 <span className="text-xs text-slate-500 flex-1">
-                  {activeChannel === 'soc-alerts' ? 'Message #soc-alerts' : 'Message Priya Menon'}
+                  {activeChannel === 'soc-alerts' ? 'Message #soc-alerts' : `Message ${dmSender}`}
                 </span>
               </div>
             </div>
@@ -206,69 +221,79 @@ export default function WorkspaceHome({ navigate }: Props) {
       <div className="px-6 py-5 max-w-4xl mx-auto">
 
         {/* Shift header */}
-        <div className="mb-4">
-          <div className="flex items-center gap-2 mb-1">
+        <div className="mb-3">
+          <div className="flex items-center gap-2 mb-1.5">
             <AlertTriangle size={14} className="text-red-400" />
             <span className="text-xs font-semibold text-red-400 uppercase tracking-wider">
-              Active Incident
+              {home.incidentBannerLabel}
             </span>
           </div>
-          <h1 className="text-lg font-bold text-slate-100">
-            Tuesday Morning Shift — Log4Shell Triage
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Overnight scanner detected CVE-2021-44228 on 7 assets. Priya has assigned you the
-            triage. Use the tools below to investigate and file your risk register.
-          </p>
+          <h1 className="text-2xl font-bold text-slate-100 leading-tight">{home.heading}</h1>
+        </div>
+
+        {/* Practice microcopy */}
+        <div className="mb-5 flex items-center gap-2 text-xs text-slate-500">
+          <Sparkles size={11} className="text-slate-500" />
+          <span className="uppercase tracking-wider font-semibold">Practice:</span>
+          <span>identity forensics</span>
+          <span className="text-slate-700">·</span>
+          <span>log correlation</span>
+          <span className="text-slate-700">·</span>
+          <span>incident reporting</span>
         </div>
 
         {/* Shift Brief */}
-        <div className="mb-5 bg-slate-900 border border-slate-800 rounded-lg p-4">
-          <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-            Shift Brief
+        <div className="relative mb-5">
+          <div className="bg-slate-900 border border-slate-800 rounded-lg px-5 py-4">
+            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+              Shift Brief
+            </div>
+            <ol className="space-y-2.5 text-sm">
+              {home.shiftBriefSteps.map((step, i) => (
+                <li
+                  key={i}
+                  className="group flex gap-2.5 cursor-default"
+                  onMouseEnter={() => step.tooltip && setHoveredStep(i)}
+                  onMouseLeave={() => setHoveredStep((s) => (s === i ? null : s))}
+                >
+                  <span className="flex-shrink-0 w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs text-slate-400 font-mono">
+                    {i + 1}
+                  </span>
+                  <span className="text-slate-400">
+                    <span className="font-semibold text-slate-100">{step.lead}</span>
+                    {step.body}
+                    {step.tooltip && (
+                      <Info
+                        size={11}
+                        className="inline-block align-middle ml-1.5 text-slate-500 group-hover:text-slate-300 transition-colors"
+                      />
+                    )}
+                    {step.note && (
+                      <span className="italic text-slate-500">{step.note}</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="space-y-2 text-sm">
-            {[
-              {
-                lead: 'Check Slack.',
-                body: ' Priya has assigned you a triage task this morning. Read her DM and the VulnBot alert in #soc-alerts to understand what\'s going on.',
-              },
-              {
-                lead: 'Open ticket SEC-5012.',
-                body: ' Read the formal assignment, note the priority and due time. This is where your work will be tracked.',
-              },
-              {
-                lead: 'Review the 7 findings in the Vulnerability Dashboard.',
-                body: ' The scanner has rated all 7 as Critical 10. Don\'t take that at face value — your job is to figure out which ones are actually critical.',
-              },
-              {
-                lead: 'For each finding, pivot to the asset in the CMDB.',
-                body: ' Read the business function, check the network exposure, review the change history. This context is what tells you the real risk — not the scanner score.',
-              },
-              {
-                lead: 'Check the SIEM for active exploitation.',
-                body: ' Are any of these assets being attacked right now? If so, that changes the urgency.',
-              },
-              {
-                lead: 'File your risk register and close the ticket.',
-                body: ' One entry per asset, with your rating and your reasoning.',
-                note: ' The AI Copilot is available throughout — use it to think out loud, not to get answers.',
-              },
-            ].map((step, i) => (
-              <li key={i} className="flex gap-2.5">
-                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs text-slate-400 font-mono">
-                  {i + 1}
-                </span>
-                <span className="text-slate-400">
-                  <span className="font-semibold text-slate-100">{step.lead}</span>
-                  {step.body}
-                  {step.note && (
-                    <span className="italic text-slate-500">{step.note}</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ol>
+
+          {/* Priya's Note — fixed at top-right of Shift Brief card */}
+          <div
+            className={`absolute left-full top-0 ml-5 w-72 transition-opacity duration-150 pointer-events-none ${
+              hoveredStep !== null && home.shiftBriefSteps[hoveredStep]?.tooltip
+                ? 'opacity-100'
+                : 'opacity-0'
+            }`}
+          >
+            <div className="bg-slate-800 border border-slate-700 border-l-2 border-l-pink-500 rounded-lg px-4 py-3 shadow-lg">
+              <div className="text-xs font-semibold text-pink-400 uppercase tracking-wider mb-2">
+                Priya's Note
+              </div>
+              <div className="text-xs text-slate-300 leading-relaxed">
+                {hoveredStep !== null ? home.shiftBriefSteps[hoveredStep]?.tooltip : ''}
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Workspace Tools */}
@@ -280,13 +305,16 @@ export default function WorkspaceHome({ navigate }: Props) {
             {/* Slack card */}
             <ToolTile
               name="Slack"
-              description="Team messages from Priya and automated scanner alerts"
+              description="Team messages and automated alerts"
               icon="MessageSquare"
               badge={{ count: slackMessageCount, label: 'Messages', color: 'orange' }}
-              onClick={() => setSlackOpen(true)}
+              onClick={() => {
+                markStep('slack')
+                setSlackOpen(true)
+              }}
             />
             {/* Security tool tiles */}
-            {TOOL_TILES.map((tile) => (
+            {home.toolTiles.map((tile) => (
               <ToolTile
                 key={tile.id}
                 name={tile.name}

@@ -26,11 +26,11 @@ export default function ToolTile({ name, description, icon, badge, onClick }: Pr
   return (
     <button
       onClick={onClick}
-      className="group w-full text-left bg-slate-900 border border-slate-800 rounded-lg p-4 hover:border-slate-600 hover:bg-slate-800/60 transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+      className="group w-full text-left bg-slate-900 border border-slate-800 rounded-lg px-4 py-3.5 hover:border-slate-600 hover:bg-slate-800/60 transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
     >
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex-shrink-0 w-9 h-9 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center group-hover:border-slate-600 transition-colors">
-          <Icon size={18} className="text-cyan-400" />
+      <div className="flex items-start justify-between gap-3 mb-2.5">
+        <div className="flex-shrink-0 w-8 h-8 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center group-hover:border-slate-600 transition-colors">
+          <Icon size={16} className="text-cyan-400" />
         </div>
         {badge && (
           <span
@@ -45,7 +45,7 @@ export default function ToolTile({ name, description, icon, badge, onClick }: Pr
         {name}
       </div>
       <div className="text-xs text-slate-500 leading-relaxed">{description}</div>
-      <div className="mt-3 flex items-center gap-1.5">
+      <div className="mt-2.5 flex items-center gap-1.5">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
         <span className="text-xs text-slate-500">Active</span>
       </div>

@@ -9,9 +9,11 @@ import {
   Shield,
   Database,
   ChevronDown,
+  Cloud,
 } from 'lucide-react'
 import type { ViewState } from '../types'
 import { S } from '../styles'
+import { activeScenario } from '../scenarios'
 
 interface Props {
   navigate: (vs: ViewState) => void
@@ -20,8 +22,8 @@ interface Props {
 // ── Asset type definitions ───────────────────────────────────────────────────
 
 type Tier = 1 | 2 | 3 | 4
-type ExposureType = 'Internet-facing' | 'Internal' | 'Isolated' | 'N/A'
-type CloudProvider = 'AWS' | 'Azure' | null
+type ExposureType = 'Internet-facing' | 'Internal' | 'Isolated' | 'Cloud-only' | 'N/A'
+type CloudProvider = 'AWS' | 'Azure' | 'GCP' | null
 
 interface CmdbRow {
   id: string
@@ -428,18 +430,22 @@ function ExposureBadge({ exposure }: { exposure: ExposureType }) {
       </span>
     )
   }
+  if (exposure === 'Cloud-only') {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-cyan-400">
+        <Cloud size={10} className="flex-shrink-0" />
+        Cloud-only
+      </span>
+    )
+  }
   return <span className="text-xs text-slate-600">—</span>
 }
 
 function CloudBadge({ provider }: { provider: CloudProvider }) {
   if (!provider) return null
-  const styles: Record<NonNullable<CloudProvider>, string> = {
-    AWS: 'bg-slate-700/80 text-slate-300 border border-slate-600',
-    Azure: 'bg-slate-700/80 text-slate-300 border border-slate-600',
-  }
   return (
     <span
-      className={`inline-flex items-center ml-1.5 px-1 py-px rounded text-[10px] font-mono leading-none ${styles[provider]}`}
+      className="inline-flex items-center ml-1.5 px-1 py-px rounded text-[10px] font-mono leading-none bg-slate-700/80 text-slate-300 border border-slate-600"
     >
       {provider}
     </span>
@@ -471,6 +477,7 @@ function FacetSection({ label, items }: { label: string; items: { name: string; 
                 <input
                   type="checkbox"
                   className="w-3 h-3 rounded bg-slate-800 border border-slate-600 accent-cyan-500 cursor-pointer flex-shrink-0"
+                  defaultChecked
                   readOnly
                 />
                 <span className="text-xs text-slate-500 group-hover:text-slate-300 transition-colors truncate">
@@ -491,15 +498,38 @@ function FacetSection({ label, items }: { label: string; items: { name: string; 
 export default function CmdbView({ navigate }: Props) {
   const [query, setQuery] = useState('')
 
+  const scenario = activeScenario()
+  // AssetDetail is Log4Shell-only; suppress row navigation in other scenarios.
+  const rowsAreNavigable = scenario.scenarioId === 'log4shell'
+  const additionRows: CmdbRow[] = scenario.cmdbAdditions.map((a) => ({
+    id: a.id,
+    name: a.name,
+    type: a.type,
+    environment: a.environment,
+    tier: a.tier,
+    owner: a.owner,
+    exposure: a.exposure as ExposureType,
+    lastUpdated: a.lastUpdated,
+    hasFindings: a.hasFindings,
+    navigable: false,
+    cloud: a.cloud as CloudProvider,
+  }))
+  const baseRows: CmdbRow[] = rowsAreNavigable
+    ? CMDB_ROWS
+    : CMDB_ROWS.map((r) => ({ ...r, navigable: false }))
+  const allRows: CmdbRow[] = [...baseRows, ...additionRows]
+
   const filtered = query.trim()
-    ? CMDB_ROWS.filter((r) =>
+    ? allRows.filter((r) =>
         r.name.toLowerCase().includes(query.toLowerCase()) ||
         r.type.toLowerCase().includes(query.toLowerCase()) ||
         r.owner.toLowerCase().includes(query.toLowerCase())
       )
-    : CMDB_ROWS
+    : allRows
 
   const handleRowClick = (row: CmdbRow) => {
+    // AssetDetail renders Log4Shell-specific data — only navigate in that scenario.
+    if (scenario.scenarioId !== 'log4shell') return
     if (row.navigable) {
       navigate({ view: 'asset-detail', assetId: row.id, fromFindingId: null })
     }

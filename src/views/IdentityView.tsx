@@ -11,11 +11,11 @@ import {
   Zap,
   Check,
   X,
-  Bell,
-  ExternalLink,
+  AlertTriangle,
 } from 'lucide-react'
 import type { ViewState } from '../types'
 import { S } from '../styles'
+import { activeScenario } from '../scenarios'
 
 interface Props {
   navigate: (vs: ViewState) => void
@@ -42,9 +42,15 @@ interface IdentityRow {
   staleDays?: number
   note?: string
   isExternal?: boolean
+  isFocus?: boolean
+  onClick?: ViewState
 }
 
 // ── Identity data ────────────────────────────────────────────────────────────
+
+// Sofia's focus row is spliced in at this index when the identity scenario is active,
+// placing her ~two-thirds down the list, after humans + service accounts but before IAM roles.
+const SOFIA_INSERT_INDEX = 23
 
 const IDENTITY_ROWS: IdentityRow[] = [
   // Human users
@@ -70,6 +76,16 @@ const IDENTITY_ROWS: IdentityRow[] = [
     status: 'Active',
   },
   {
+    id: 'rpatel',
+    identity: 'r.patel@meridian.com',
+    type: 'Human User',
+    directory: 'Okta',
+    privilege: 'Standard',
+    lastActive: '2026-04-12 09:33',
+    mfa: 'enabled',
+    status: 'Active',
+  },
+  {
     id: 'kwalsh',
     identity: 'k.walsh@meridian.com',
     type: 'Human User',
@@ -77,6 +93,16 @@ const IDENTITY_ROWS: IdentityRow[] = [
     privilege: 'Privileged',
     privilegeNote: 'AppSec',
     lastActive: '2026-04-12 07:15',
+    mfa: 'enabled',
+    status: 'Active',
+  },
+  {
+    id: 'ntanaka',
+    identity: 'n.tanaka@meridian.com',
+    type: 'Human User',
+    directory: 'Okta',
+    privilege: 'Standard',
+    lastActive: '2026-04-12 08:55',
     mfa: 'enabled',
     status: 'Active',
   },
@@ -92,6 +118,17 @@ const IDENTITY_ROWS: IdentityRow[] = [
     status: 'Active',
   },
   {
+    id: 'dolsen',
+    identity: 'd.olsen@meridian.com',
+    type: 'Human User',
+    directory: 'Okta',
+    privilege: 'Privileged',
+    privilegeNote: 'Engineering Lead',
+    lastActive: '2026-04-12 09:18',
+    mfa: 'enabled',
+    status: 'Active',
+  },
+  {
     id: 'mchen',
     identity: 'm.chen@meridian.com',
     type: 'Human User',
@@ -103,12 +140,63 @@ const IDENTITY_ROWS: IdentityRow[] = [
     status: 'Active',
   },
   {
+    id: 'efernandez',
+    identity: 'e.fernandez@meridian.com',
+    type: 'Human User',
+    directory: 'Okta',
+    privilege: 'Standard',
+    lastActive: '2026-04-12 09:02',
+    mfa: 'enabled',
+    status: 'Active',
+  },
+  {
     id: 'lpark',
     identity: 'l.park@meridian.com',
     type: 'Human User',
     directory: 'Okta',
     privilege: 'Standard',
     lastActive: '2026-04-11 17:43',
+    mfa: 'enabled',
+    status: 'Active',
+  },
+  {
+    id: 'ghuang',
+    identity: 'g.huang@meridian.com',
+    type: 'Human User',
+    directory: 'Okta',
+    privilege: 'Standard',
+    lastActive: '2026-04-12 07:44',
+    mfa: 'enabled',
+    status: 'Active',
+  },
+  {
+    id: 'bosei',
+    identity: 'b.osei@meridian.com',
+    type: 'Human User',
+    directory: 'Okta',
+    privilege: 'Privileged',
+    privilegeNote: 'Data Platform',
+    lastActive: '2026-04-12 09:21',
+    mfa: 'enabled',
+    status: 'Active',
+  },
+  {
+    id: 'jlindqvist',
+    identity: 'j.lindqvist@meridian.com',
+    type: 'Human User',
+    directory: 'Okta',
+    privilege: 'Standard',
+    lastActive: '2026-04-12 08:11',
+    mfa: 'enabled',
+    status: 'Active',
+  },
+  {
+    id: 'cmorales',
+    identity: 'c.morales@meridian.com',
+    type: 'Human User',
+    directory: 'Okta',
+    privilege: 'Standard',
+    lastActive: '2026-04-11 16:45',
     mfa: 'enabled',
     status: 'Active',
   },
@@ -146,6 +234,16 @@ const IDENTITY_ROWS: IdentityRow[] = [
     status: 'Active',
   },
   {
+    id: 'svc-snowflake-etl',
+    identity: 'svc-snowflake-etl',
+    type: 'Service Account',
+    directory: 'Entra ID',
+    privilege: 'Privileged',
+    lastActive: '2026-04-12 04:00',
+    mfa: 'na',
+    status: 'Active',
+  },
+  {
     id: 'svc-qualys-scanner',
     identity: 'svc-qualys-scanner',
     type: 'Service Account',
@@ -157,12 +255,32 @@ const IDENTITY_ROWS: IdentityRow[] = [
     note: 'Owned by Security Operations',
   },
   {
+    id: 'svc-monitoring-prod',
+    identity: 'svc-monitoring-prod',
+    type: 'Service Account',
+    directory: 'Entra ID',
+    privilege: 'Service',
+    lastActive: '2026-04-12 09:55',
+    mfa: 'na',
+    status: 'Active',
+  },
+  {
     id: 'svc-backup-prod',
     identity: 'svc-backup-prod',
     type: 'Service Account',
     directory: 'Entra ID',
     privilege: 'Admin',
     lastActive: '2026-04-12 02:00',
+    mfa: 'na',
+    status: 'Active',
+  },
+  {
+    id: 'svc-ci-pipeline',
+    identity: 'svc-ci-pipeline',
+    type: 'Service Account',
+    directory: 'Entra ID',
+    privilege: 'Privileged',
+    lastActive: '2026-04-12 08:30',
     mfa: 'na',
     status: 'Active',
   },
@@ -178,6 +296,7 @@ const IDENTITY_ROWS: IdentityRow[] = [
     staleDays: 211,
     note: 'Owner unknown',
   },
+  // ── Sofia's focus row is spliced in here at index 23 when identity scenario is active ──
   // IAM roles
   {
     id: 'core-banking-txn-role',
@@ -202,12 +321,42 @@ const IDENTITY_ROWS: IdentityRow[] = [
     note: 'Attached to: lambda-fraud-detection',
   },
   {
+    id: 'eks-worker-node-role',
+    identity: 'eks-worker-node-role',
+    type: 'IAM Role',
+    directory: 'AWS IAM (Prod)',
+    privilege: 'Service',
+    lastActive: '2026-04-12 09:58',
+    mfa: 'na',
+    status: 'Active',
+  },
+  {
     id: 's3-statements-readonly-role',
     identity: 's3-statements-readonly-role',
     type: 'IAM Role',
     directory: 'AWS IAM (Prod)',
     privilege: 'Service (read-only)',
     lastActive: '2026-04-12 06:00',
+    mfa: 'na',
+    status: 'Active',
+  },
+  {
+    id: 's3-readonly-analytics',
+    identity: 's3-readonly-analytics',
+    type: 'IAM Role',
+    directory: 'AWS IAM (Prod)',
+    privilege: 'Service (read-only)',
+    lastActive: '2026-04-12 09:30',
+    mfa: 'na',
+    status: 'Active',
+  },
+  {
+    id: 'lambda-image-resize',
+    identity: 'lambda-image-resize',
+    type: 'IAM Role',
+    directory: 'AWS IAM (Prod)',
+    privilege: 'Service',
+    lastActive: '2026-04-12 06:14',
     mfa: 'na',
     status: 'Active',
   },
@@ -284,9 +433,9 @@ const FACETS = [
     items: [
       { name: 'Okta (Corporate SSO)', count: 3247 },
       { name: 'Entra ID', count: 1847 },
-      { name: 'AWS IAM — Prod', count: 412 },
-      { name: 'AWS IAM — Dev', count: 89 },
-      { name: 'Azure AD — Analytics', count: 203 },
+      { name: 'AWS IAM (Prod)', count: 412 },
+      { name: 'AWS IAM (Dev)', count: 89 },
+      { name: 'Azure AD (Analytics)', count: 203 },
     ],
   },
   {
@@ -447,6 +596,7 @@ function FacetSection({ label, items }: { label: string; items: { name: string; 
                 <input
                   type="checkbox"
                   className="w-3 h-3 rounded bg-slate-800 border border-slate-600 accent-cyan-500 cursor-pointer flex-shrink-0"
+                  defaultChecked
                   readOnly
                 />
                 <span className="text-xs text-slate-500 group-hover:text-slate-300 transition-colors truncate">
@@ -467,16 +617,42 @@ function FacetSection({ label, items }: { label: string; items: { name: string; 
 export default function IdentityView({ navigate }: Props) {
   const [query, setQuery] = useState('')
 
+  const scenario = activeScenario()
+  const focusUser = scenario.scenarioId === 'identity' ? scenario.userFocus : undefined
+
+  const focusRow: IdentityRow | null = focusUser
+    ? {
+        id: focusUser.userId,
+        identity: focusUser.email,
+        type: 'Human User',
+        directory: 'Okta',
+        privilege: 'Standard',
+        privilegeNote: focusUser.title,
+        lastActive: '2026-04-15 02:47',
+        mfa: focusUser.mfaEnrolled ? 'enabled' : 'disabled',
+        status: 'Active',
+        note: 'Flagged by IDENTITY-ANOM-001 — login from TOR exit (Lisbon)',
+        isFocus: true,
+        onClick: { view: 'user-detail', userId: focusUser.userId },
+      }
+    : null
+
+  const allRows: IdentityRow[] = focusRow
+    ? [
+        ...IDENTITY_ROWS.slice(0, SOFIA_INSERT_INDEX),
+        focusRow,
+        ...IDENTITY_ROWS.slice(SOFIA_INSERT_INDEX),
+      ]
+    : IDENTITY_ROWS
+
   const filtered = query.trim()
-    ? IDENTITY_ROWS.filter((r) =>
+    ? allRows.filter((r) =>
         r.identity.toLowerCase().includes(query.toLowerCase()) ||
         r.type.toLowerCase().includes(query.toLowerCase()) ||
         r.directory.toLowerCase().includes(query.toLowerCase()) ||
         r.privilege.toLowerCase().includes(query.toLowerCase())
       )
-    : IDENTITY_ROWS
-
-  const staleCount = IDENTITY_ROWS.filter((r) => r.status === 'Stale').length
+    : allRows
 
   return (
     <div className="flex flex-col h-[calc(100vh-56px)]">
@@ -513,19 +689,13 @@ export default function IdentityView({ navigate }: Props) {
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-950">
           {/* Page header + search toolbar */}
           <div className="flex-shrink-0 px-5 pt-4 pb-3 border-b border-slate-800 bg-slate-900/30">
-            <div className="flex items-start justify-between mb-3">
-              <div>
-                <h1 className="text-base font-bold text-slate-100 leading-tight">
-                  Identity &amp; Access
-                </h1>
-                <p className="text-xs text-slate-500 mt-0.5 font-mono">
-                  Meridian Financial · 4,127 identities · 3 directories
-                </p>
-              </div>
-              <button className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 rounded transition-colors whitespace-nowrap">
-                <ExternalLink size={11} />
-                View Audit Log
-              </button>
+            <div className="mb-3">
+              <h1 className="text-base font-bold text-slate-100 leading-tight">
+                Identity &amp; Access
+              </h1>
+              <p className="text-xs text-slate-500 mt-0.5 font-mono">
+                Meridian Financial · 4,127 identities · 3 directories
+              </p>
             </div>
 
             {/* Search + filter chips */}
@@ -558,17 +728,19 @@ export default function IdentityView({ navigate }: Props) {
 
           {/* ── Table area ──────────────────────────────────────────────────── */}
           <div className="flex-1 overflow-y-auto min-h-0">
-            {/* Stale identities banner */}
-            <div className="mx-5 mt-3 mb-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5">
-              <div className="flex items-start gap-3">
-                <Bell size={13} className="text-amber-400 flex-shrink-0 mt-px" />
-                <div className="flex-1 min-w-0">
-                  <span className="text-xs font-semibold text-amber-400">{staleCount} stale identities flagged for review</span>
-                  <span className="text-xs text-slate-400"> — 1 human user, 1 service account, 2 IAM roles, and 1 service principal have been inactive for more than 90 days.</span>
-                  <span className="text-xs text-slate-500"> Stale privileged identities are a common attack vector.</span>
+            {/* Active investigation banner (identity scenario) */}
+            {focusUser && (
+              <div className="mx-5 mt-3 mb-2 rounded-lg border border-red-500/40 bg-red-500/8 px-4 py-2.5">
+                <div className="flex items-center gap-2.5">
+                  <AlertTriangle size={13} className="text-red-400 flex-shrink-0" />
+                  <div className="flex-1 min-w-0 leading-5">
+                    <span className="text-xs font-semibold text-red-400">Active investigation: {focusUser.email}</span>
+                    <span className="text-xs text-slate-300"> · OktaBot rule IDENTITY-ANOM-001 fired overnight (login from TOR exit, Lisbon).</span>
+                    <span className="text-xs text-slate-500"> Open the user row to review login history and SaaS access.</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Result count */}
             <div className="px-5 py-1.5 flex items-center gap-3 border-b border-slate-800/60 bg-slate-900/20">
@@ -601,25 +773,50 @@ export default function IdentityView({ navigate }: Props) {
               <tbody>
                 {filtered.map((row, i) => {
                   const isStale = row.status === 'Stale'
+                  const isFocus = row.isFocus
+                  const clickable = Boolean(row.onClick)
+                  const borderClass = isFocus
+                    ? 'border-l-2 border-l-red-500'
+                    : isStale
+                    ? 'border-l-2 border-l-orange-500/50'
+                    : ''
+                  const bgClass = isFocus
+                    ? 'bg-red-500/5 hover:bg-red-500/10'
+                    : i % 2 === 1
+                    ? 'bg-slate-900/20 hover:bg-slate-800/20'
+                    : 'hover:bg-slate-800/20'
                   return (
                     <tr
                       key={row.id}
-                      className={`border-b border-slate-800/50 transition-colors hover:bg-slate-800/20 ${
-                        i % 2 === 1 ? 'bg-slate-900/20' : ''
-                      } ${isStale ? 'border-l-2 border-l-orange-500/50' : ''}`}
+                      onClick={row.onClick ? () => navigate(row.onClick!) : undefined}
+                      className={`border-b border-slate-800/50 transition-colors ${borderClass} ${bgClass} ${
+                        clickable ? 'cursor-pointer' : ''
+                      }`}
                     >
                       {/* Identity */}
                       <td className="py-2 pl-5 pr-3 align-middle">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-mono text-xs text-cyan-400">{row.identity}</span>
+                          {isFocus && (
+                            <AlertTriangle size={11} className="text-red-400 flex-shrink-0" />
+                          )}
+                          <span className={`font-mono text-xs ${isFocus ? 'text-red-300 font-semibold' : 'text-cyan-400'}`}>
+                            {row.identity}
+                          </span>
                           {row.isExternal && (
                             <span className="inline-flex items-center px-1 py-px rounded text-[10px] font-medium bg-slate-700/60 text-slate-400 border border-slate-600 leading-none">
                               external
                             </span>
                           )}
+                          {isFocus && (
+                            <span className="inline-flex items-center px-1.5 py-px rounded text-[10px] font-semibold bg-red-500/15 text-red-400 border border-red-500/30 leading-none">
+                              INVESTIGATE
+                            </span>
+                          )}
                         </div>
                         {row.note && (
-                          <div className="text-[11px] text-slate-600 mt-0.5 font-mono">{row.note}</div>
+                          <div className={`text-[11px] mt-0.5 font-mono ${isFocus ? 'text-red-400/80' : 'text-slate-600'}`}>
+                            {row.note}
+                          </div>
                         )}
                       </td>
 
@@ -640,7 +837,9 @@ export default function IdentityView({ navigate }: Props) {
 
                       {/* Last Active */}
                       <td className="py-2 px-3 align-middle">
-                        <span className={`font-mono text-xs ${isStale ? 'text-orange-400/80' : 'text-slate-400'}`}>
+                        <span className={`font-mono text-xs ${
+                          isFocus ? 'text-red-400' : isStale ? 'text-orange-400/80' : 'text-slate-400'
+                        }`}>
                           {row.lastActive}
                         </span>
                       </td>

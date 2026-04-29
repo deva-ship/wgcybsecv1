@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ChevronDown,
   ChevronRight,
@@ -9,22 +9,15 @@ import {
   XCircle,
   ArrowLeft,
 } from 'lucide-react'
-import type { ViewState } from '../types'
-import { FINDINGS, LOG4J_FINDINGS } from '../data'
+import type { Finding, ViewState } from '../types'
+import { FINDINGS } from '../data'
+import { activeScenario } from '../scenarios'
 import SeverityBadge from '../components/SeverityBadge'
-import MonoText from '../components/MonoText'
 import { S } from '../styles'
 
 interface Props {
   navigate: (vs: ViewState) => void
 }
-
-const totalCritical = FINDINGS.filter((f) => f.scannerSeverity === 'Critical').length
-const totalHigh = FINDINGS.filter((f) => f.scannerSeverity === 'High').length
-const totalMedium = FINDINGS.filter((f) => f.scannerSeverity === 'Medium').length
-const totalInternet = FINDINGS.filter((f) => f.exposure === 'Internet-Facing').length
-const totalInternal = FINDINGS.filter((f) => f.exposure === 'Internal').length
-const totalExploit = FINDINGS.filter((f) => f.exploitAvailable).length
 
 function FilterSection({
   title,
@@ -64,8 +57,54 @@ function FilterSection({
   )
 }
 
+function topCountsBy<T>(items: T[], key: (t: T) => string, limit: number): { label: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const item of items) {
+    const k = key(item)
+    counts.set(k, (counts.get(k) ?? 0) + 1)
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([label, count]) => ({ label, count }))
+}
+
 export default function VulnDashboard({ navigate }: Props) {
+  const scenario = activeScenario()
+  const isLog4shell = scenario.scenarioId === 'log4shell'
+  const findings: Finding[] = scenario.findings ?? FINDINGS
+  const vulnConfig = scenario.vulnDashboard
+
+  const stats = useMemo(() => {
+    const critical = findings.filter((f) => f.scannerSeverity === 'Critical').length
+    const high = findings.filter((f) => f.scannerSeverity === 'High').length
+    const medium = findings.filter((f) => f.scannerSeverity === 'Medium').length
+    const low = findings.filter((f) => f.scannerSeverity === 'Low').length
+    const info = findings.filter((f) => f.scannerSeverity === 'Info').length
+    const internet = findings.filter((f) => f.exposure === 'Internet-Facing').length
+    const internal = findings.filter((f) => f.exposure === 'Internal').length
+    const exploit = findings.filter((f) => f.exploitAvailable).length
+    const topCves = topCountsBy(findings, (f) => f.cveId, 5)
+    const topAssets = topCountsBy(findings, (f) => f.assetId, 6)
+    return { critical, high, medium, low, info, internet, internal, exploit, topCves, topAssets }
+  }, [findings])
+
+  const toolbarHeadline = vulnConfig?.toolbarHeadline
+    ?? `${isLog4shell ? '7' : findings.length} Log4Shell findings require analyst triage`
+  const alertBanner = vulnConfig?.alertBanner ?? (isLog4shell
+    ? {
+        batchId: 'SC-20260412-0614',
+        summary:
+          '7 × CVE-2021-44228 (Log4Shell) detected overnight · SIEM correlation: 12 active exploitation attempts on core-banking-txn-svc',
+        timestamp: '2026-04-12 06:14',
+        critical: 0,
+        high: 0,
+      }
+    : null)
+  const lastScanTimestamp = vulnConfig?.lastScanTimestamp ?? '2026-04-12 06:14'
+
   const handleRowClick = (findingId: string) => {
+    if (!isLog4shell) return
     navigate({ view: 'finding-detail', findingId })
   }
 
@@ -100,44 +139,34 @@ export default function VulnDashboard({ navigate }: Props) {
         <FilterSection
           title="Severity"
           items={[
-            { label: 'Critical', count: totalCritical },
-            { label: 'High', count: totalHigh },
-            { label: 'Medium', count: totalMedium },
-            { label: 'Low', count: 0, checked: false },
-            { label: 'Info', count: 0, checked: false },
+            { label: 'Critical', count: stats.critical },
+            { label: 'High', count: stats.high },
+            { label: 'Medium', count: stats.medium },
+            { label: 'Low', count: stats.low, checked: stats.low > 0 },
+            { label: 'Info', count: stats.info, checked: false },
           ]}
         />
         <FilterSection
           title="Exposure"
           items={[
-            { label: 'Internet-Facing', count: totalInternet },
-            { label: 'Internal', count: totalInternal },
+            { label: 'Internet-Facing', count: stats.internet },
+            { label: 'Internal', count: stats.internal },
           ]}
         />
         <FilterSection
           title="Exploit Status"
           items={[
-            { label: 'Exploit Available', count: totalExploit },
-            { label: 'No Exploit', count: FINDINGS.length - totalExploit, checked: false },
+            { label: 'Exploit Available', count: stats.exploit },
+            { label: 'No Exploit', count: findings.length - stats.exploit, checked: false },
           ]}
         />
         <FilterSection
-          title="CVE"
-          items={[
-            { label: 'CVE-2021-44228', count: LOG4J_FINDINGS.length },
-            { label: 'Other CVEs', count: FINDINGS.length - LOG4J_FINDINGS.length, checked: true },
-          ]}
+          title="CVE / Identifier"
+          items={stats.topCves.map((c) => ({ label: c.label, count: c.count }))}
         />
         <FilterSection
-          title="Asset Type"
-          items={[
-            { label: 'Web Application', count: 3 },
-            { label: 'Microservice / API', count: 2 },
-            { label: 'Enterprise App', count: 3 },
-            { label: 'Reporting Server', count: 2 },
-            { label: 'Network Device', count: 2 },
-            { label: 'Dev Environment', count: 2 },
-          ]}
+          title="Affected Asset"
+          items={stats.topAssets.map((a) => ({ label: a.label, count: a.count }))}
         />
 
         <div className="px-3 py-3 space-y-1.5">
@@ -152,23 +181,23 @@ export default function VulnDashboard({ navigate }: Props) {
         {/* Toolbar */}
         <div className="flex-shrink-0 flex items-center gap-3 px-4 py-2.5 border-b border-slate-800 bg-slate-900/30 flex-wrap">
           <span className="text-sm font-medium text-slate-200">
-            {FINDINGS.length}
+            {findings.length}
             <span className="text-slate-500 font-normal"> findings</span>
           </span>
           <div className="flex items-center gap-1.5">
-            <span className={S.badge.red}>{totalCritical} Critical</span>
-            <span className={S.badge.orange}>{totalHigh} High</span>
-            <span className={S.badge.yellow}>{totalMedium} Medium</span>
+            <span className={S.badge.red}>{stats.critical} Critical</span>
+            <span className={S.badge.orange}>{stats.high} High</span>
+            <span className={S.badge.yellow}>{stats.medium} Medium</span>
           </div>
 
           <div className="h-3.5 w-px bg-slate-700" />
 
           <div className="flex items-center gap-1.5">
-            <AlertTriangle size={11} className="text-red-400" />
-            <span className="text-xs text-slate-400">
-              <span className="text-red-400 font-semibold font-mono">7</span> Log4Shell findings
-              require analyst triage
-            </span>
+            <AlertTriangle
+              size={11}
+              className={isLog4shell ? 'text-red-400' : 'text-slate-500'}
+            />
+            <span className="text-xs text-slate-400">{toolbarHeadline}</span>
           </div>
 
           <div className="flex-1" />
@@ -179,19 +208,18 @@ export default function VulnDashboard({ navigate }: Props) {
           </button>
         </div>
 
-        {/* Log4Shell batch alert bar */}
-        <div className="flex-shrink-0 flex items-center gap-3 px-4 py-2 bg-red-500/5 border-b border-red-500/20">
-          <div className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
-          <span className="text-xs text-red-300 font-medium">
-            Active batch: SC-20260412-0614
-          </span>
-          <span className="text-xs text-slate-500">·</span>
-          <span className="text-xs text-slate-400">
-            7 × CVE-2021-44228 (Log4Shell) detected overnight · SIEM correlation: 12 active
-            exploitation attempts on core-banking-txn-svc
-          </span>
-          <span className="ml-auto font-mono text-xs text-slate-500">2026-04-12 06:14</span>
-        </div>
+        {/* Batch alert bar (Log4Shell only by default) */}
+        {alertBanner && (
+          <div className="flex-shrink-0 flex items-center gap-3 px-4 py-2 bg-red-500/5 border-b border-red-500/20">
+            <div className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
+            <span className="text-xs text-red-300 font-medium">
+              Active batch: {alertBanner.batchId}
+            </span>
+            <span className="text-xs text-slate-500">·</span>
+            <span className="text-xs text-slate-400">{alertBanner.summary}</span>
+            <span className="ml-auto font-mono text-xs text-slate-500">{alertBanner.timestamp}</span>
+          </div>
+        )}
 
         {/* Table */}
         <div className="flex-1 overflow-auto">
@@ -202,7 +230,7 @@ export default function VulnDashboard({ navigate }: Props) {
                   CVE ID
                 </th>
                 <th className={S.tableHeader}>Finding</th>
-                <th className={S.tableHeader} style={{ width: '188px' }}>
+                <th className={S.tableHeader} style={{ width: '220px' }}>
                   Affected Asset
                 </th>
                 <th className={S.tableHeader} style={{ width: '115px' }}>
@@ -223,12 +251,15 @@ export default function VulnDashboard({ navigate }: Props) {
               </tr>
             </thead>
             <tbody>
-              {FINDINGS.map((finding, i) => {
+              {findings.map((finding, i) => {
                 const isLog4j = finding.cveId === 'CVE-2021-44228'
+                const rowInteractive = isLog4shell
+                  ? 'hover:bg-slate-800/40 transition-colors cursor-pointer'
+                  : 'hover:bg-slate-800/40 transition-colors'
                 const rowBase =
                   i % 2 === 0
-                    ? 'border-b border-slate-800/60 hover:bg-slate-800/40 transition-colors cursor-pointer'
-                    : 'bg-slate-900/30 border-b border-slate-800/60 hover:bg-slate-800/40 transition-colors cursor-pointer'
+                    ? `border-b border-slate-800/60 ${rowInteractive}`
+                    : `bg-slate-900/30 border-b border-slate-800/60 ${rowInteractive}`
                 const rowHighlight = isLog4j ? 'border-l-2 border-l-red-500/50' : ''
 
                 return (
@@ -319,8 +350,7 @@ export default function VulnDashboard({ navigate }: Props) {
         {/* Footer */}
         <div className="flex-shrink-0 flex items-center gap-4 px-4 py-2 border-t border-slate-800 bg-slate-900/30">
           <span className="text-xs text-slate-600">
-            Showing {FINDINGS.length} of {FINDINGS.length} findings · Last scan: 2026-04-12
-            06:14
+            Showing {findings.length} of {findings.length} findings · Last scan: {lastScanTimestamp}
           </span>
         </div>
       </div>

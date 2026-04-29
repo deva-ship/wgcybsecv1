@@ -1,13 +1,16 @@
-import { Bot, X, Minus, Send } from 'lucide-react'
-import { COPILOT_MESSAGES } from '../data'
-import type { CopilotMessage } from '../types'
+import { useEffect, useRef, useState } from 'react'
+import { Bot, X, Minus, Send, Sparkles } from 'lucide-react'
+import { activeScenario } from '../scenarios'
+import { isCopilotLive, streamCopilotResponse } from '../lib/copilot'
+import type { CopilotMessage, ViewState } from '../types'
 
 interface Props {
   open: boolean
   onToggle: () => void
+  viewState: ViewState
 }
 
-function MessageBubble({ msg }: { msg: CopilotMessage }) {
+function MessageBubble({ msg, streaming }: { msg: CopilotMessage; streaming?: boolean }) {
   const isUser = msg.role === 'user'
 
   return (
@@ -25,15 +28,14 @@ function MessageBubble({ msg }: { msg: CopilotMessage }) {
         }`}
         style={{ whiteSpace: 'pre-line' }}
       >
-        {/* Render markdown bold simply by splitting on ** */}
         {renderContent(msg.content)}
+        {streaming && <span className="inline-block w-1.5 h-3.5 ml-0.5 bg-pink-400 align-middle animate-pulse" />}
       </div>
     </div>
   )
 }
 
 function renderContent(content: string) {
-  // Split by **bold** patterns and render
   const parts = content.split(/(\*\*[^*]+\*\*)/)
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
@@ -47,7 +49,87 @@ function renderContent(content: string) {
   })
 }
 
-export default function CopilotFab({ open, onToggle }: Props) {
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1 leading-none">
+      <span className="w-1.5 h-1.5 rounded-full bg-slate-500 animate-bounce" style={{ animationDelay: '0ms' }} />
+      <span className="w-1.5 h-1.5 rounded-full bg-slate-500 animate-bounce" style={{ animationDelay: '120ms' }} />
+      <span className="w-1.5 h-1.5 rounded-full bg-slate-500 animate-bounce" style={{ animationDelay: '240ms' }} />
+    </div>
+  )
+}
+
+export default function CopilotFab({ open, onToggle, viewState }: Props) {
+  const scenario = activeScenario()
+  const live = isCopilotLive(scenario)
+
+  const [messages, setMessages] = useState<CopilotMessage[]>(scenario.copilotMessages)
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [streaming, setStreaming] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+
+  // Scroll to bottom when new content arrives.
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+    }
+  }, [messages, streaming, busy, open])
+
+  async function send(text: string) {
+    const trimmed = text.trim()
+    if (!trimmed || busy) return
+
+    const userMsg: CopilotMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+    }
+    const nextHistory = [...messages, userMsg]
+    setMessages(nextHistory)
+    setInput('')
+    setBusy(true)
+    setStreaming('')
+    setError(null)
+
+    let accumulated = ''
+    try {
+      for await (const chunk of streamCopilotResponse(scenario, viewState, messages, trimmed)) {
+        accumulated += chunk
+        setStreaming(accumulated)
+      }
+      const assistantMsg: CopilotMessage = {
+        id: `assistant-${Date.now()}`,
+        role: 'assistant',
+        content: accumulated || '(no response)',
+      }
+      setMessages([...nextHistory, assistantMsg])
+      setStreaming('')
+    } catch (err) {
+      const fallback: CopilotMessage = {
+        id: `assistant-${Date.now()}`,
+        role: 'assistant',
+        content:
+          "I'm having trouble reaching the model right now. While we sort that out — what have you checked so far, and what feels off to you about it?",
+      }
+      setMessages([...nextHistory, fallback])
+      setStreaming('')
+      setError(err instanceof Error ? err.message : 'Unknown error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      send(input)
+    }
+  }
+
+  const chips = scenario.copilotSuggestedPrompts ?? []
+
   return (
     <>
       {/* Floating button */}
@@ -64,7 +146,7 @@ export default function CopilotFab({ open, onToggle }: Props) {
 
       {/* Slide-in panel */}
       <div
-        className={`fixed top-0 right-0 bottom-0 z-50 w-[380px] bg-slate-900 border-l border-slate-800 flex flex-col shadow-2xl transition-transform duration-300 ${
+        className={`fixed top-0 right-0 bottom-0 z-50 w-[32vw] min-w-[440px] max-w-[600px] bg-slate-900 border-l border-slate-800 flex flex-col shadow-2xl transition-transform duration-300 ${
           open ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -100,34 +182,83 @@ export default function CopilotFab({ open, onToggle }: Props) {
           <span className="text-xs text-slate-500">
             Context:{' '}
             <span className="font-mono text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded">
-              SEC-5012 · Log4Shell triage
+              {scenario.copilotContextLabel}
             </span>
           </span>
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto px-4 py-4">
-          {COPILOT_MESSAGES.map((msg) => (
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+          {messages.map((msg) => (
             <MessageBubble key={msg.id} msg={msg} />
           ))}
+          {streaming && (
+            <MessageBubble
+              msg={{ id: 'streaming', role: 'assistant', content: streaming }}
+              streaming
+            />
+          )}
+          {busy && !streaming && (
+            <div className="flex items-center justify-start mb-3">
+              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-pink-500/20 border border-pink-500/40 flex items-center justify-center mr-2">
+                <Bot size={12} className="text-pink-400" />
+              </div>
+              <div className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 flex items-center">
+                <TypingDots />
+              </div>
+            </div>
+          )}
+          {error && (
+            <div className="text-xs text-red-400/80 mt-2 px-2">
+              Copilot error: {error}
+            </div>
+          )}
         </div>
+
+        {/* Suggested prompts (live scenarios only) */}
+        {live && chips.length > 0 && (
+          <div className="px-4 pt-2 pb-1 border-t border-slate-800 flex-shrink-0 flex flex-wrap gap-1.5">
+            {chips.map((chip) => (
+              <button
+                key={chip}
+                onClick={() => send(chip)}
+                disabled={busy}
+                className="group inline-flex items-center gap-1 text-xs text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-cyan-500/40 rounded-full px-2.5 py-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Sparkles size={10} className="text-cyan-400/70 group-hover:text-cyan-400" />
+                {chip}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Input */}
         <div className="px-4 py-3 border-t border-slate-800 flex-shrink-0">
           <div className="flex items-end gap-2">
             <textarea
-              placeholder="Ask about this finding, asset, or risk…"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={live ? 'Ask about this investigation…' : 'Ask about this finding, asset, or risk…'}
               rows={2}
-              className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 resize-none"
-              readOnly
+              disabled={!live || busy}
+              className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 resize-none disabled:opacity-60 disabled:cursor-not-allowed"
+              readOnly={!live}
             />
-            <button className="flex-shrink-0 w-8 h-8 rounded-lg bg-pink-500 hover:bg-pink-400 flex items-center justify-center transition-colors">
+            <button
+              onClick={() => send(input)}
+              disabled={!live || busy || !input.trim()}
+              className="flex-shrink-0 w-8 h-8 rounded-lg bg-pink-500 hover:bg-pink-400 flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Send"
+            >
               <Send size={14} className="text-white" />
             </button>
           </div>
-          <p className="text-xs text-slate-600 mt-1.5">
-            Demo mode — responses are pre-loaded for this scenario.
-          </p>
+          {!live && (
+            <p className="text-xs text-slate-600 mt-1.5">
+              Demo mode — responses are pre-loaded for this scenario.
+            </p>
+          )}
         </div>
       </div>
 
